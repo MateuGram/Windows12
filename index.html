@@ -1,0 +1,641 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Windows 12 Pro (Build 28H2) — CDM Edition</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', 'Roboto', sans-serif;
+            height: 100vh;
+            overflow: hidden;
+            user-select: none;
+            background: #1a1a2e;
+        }
+
+        /* Рабочий стол */
+        #desktop {
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, #0d0d2b 0%, #1b1b3a 100%);
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" opacity="0.05"><path d="M10 10 L90 90 M90 10 L10 90" stroke="%2300ffff" stroke-width="0.5"/><circle cx="50" cy="50" r="30" fill="none" stroke="%23ff00ff" stroke-width="0.3"/></svg>');
+            background-size: 200px 200px;
+        }
+
+        /* Иконки рабочего стола */
+        .desktop-icons {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            z-index: 10;
+        }
+        .desktop-icon {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            width: 70px;
+            text-align: center;
+            color: white;
+            font-size: 12px;
+            cursor: pointer;
+            padding: 5px;
+            border-radius: 5px;
+            transition: background 0.2s;
+        }
+        .desktop-icon:hover {
+            background: rgba(255,255,255,0.15);
+        }
+        .icon-img {
+            font-size: 32px;
+            margin-bottom: 4px;
+        }
+
+        /* Панель задач */
+        #taskbar {
+            background: rgba(20, 20, 40, 0.85);
+            backdrop-filter: blur(20px);
+            height: 48px;
+            display: flex;
+            align-items: center;
+            padding: 0 12px;
+            border-top: 1px solid rgba(0, 255, 255, 0.3);
+            box-shadow: 0 -5px 20px rgba(0,0,0,0.5);
+            z-index: 100;
+            margin-top: auto;
+        }
+        #start-button {
+            font-size: 24px;
+            color: #0ff;
+            background: transparent;
+            border: none;
+            cursor: pointer;
+            margin-right: 15px;
+            transition: transform 0.2s;
+        }
+        #start-button:hover {
+            transform: scale(1.2);
+        }
+        .taskbar-time {
+            margin-left: auto;
+            color: #ccc;
+            font-size: 14px;
+        }
+        .taskbar-app {
+            height: 36px;
+            width: 40px;
+            background: rgba(255,255,255,0.1);
+            border-radius: 4px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 4px;
+            font-size: 18px;
+            cursor: pointer;
+        }
+
+        /* Меню Пуск */
+        #start-menu {
+            position: absolute;
+            bottom: 56px;
+            left: 10px;
+            width: 280px;
+            background: rgba(15, 15, 35, 0.95);
+            backdrop-filter: blur(30px);
+            border: 1px solid #0ff;
+            border-radius: 12px;
+            box-shadow: 0 0 30px rgba(0,255,255,0.4);
+            color: white;
+            display: none;
+            z-index: 200;
+            padding: 15px 0;
+        }
+        #start-menu.open {
+            display: block;
+        }
+        .start-menu-item {
+            padding: 12px 20px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-size: 15px;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        .start-menu-item:hover {
+            background: rgba(0,255,255,0.2);
+        }
+        .start-menu-item .material-symbols-outlined {
+            font-size: 22px;
+        }
+
+        /* Окна приложений */
+        .window {
+            position: absolute;
+            min-width: 300px;
+            min-height: 200px;
+            background: rgba(25, 25, 50, 0.9);
+            backdrop-filter: blur(15px);
+            border: 1px solid rgba(0, 255, 255, 0.6);
+            border-radius: 10px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.7);
+            display: none;
+            flex-direction: column;
+            z-index: 50;
+            overflow: hidden;
+            resize: both;
+        }
+        .window.active {
+            border-color: #ff0df4;
+            z-index: 60;
+        }
+        .titlebar {
+            background: rgba(0, 0, 0, 0.3);
+            padding: 8px 12px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-bottom: 1px solid rgba(255,255,255,0.2);
+            cursor: move;
+        }
+        .window-controls {
+            display: flex;
+            gap: 8px;
+        }
+        .window-controls button {
+            background: transparent;
+            border: none;
+            color: white;
+            font-size: 16px;
+            cursor: pointer;
+            width: 24px;
+            height: 24px;
+            border-radius: 4px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .window-controls button:hover {
+            background: rgba(255,255,255,0.2);
+        }
+        .window-content {
+            flex: 1;
+            padding: 15px;
+            color: #ddd;
+            font-size: 14px;
+            overflow: auto;
+        }
+
+        /* Стили для разных приложений */
+        #calc-display {
+            width: 100%;
+            background: #111;
+            border: 1px solid #0ff;
+            color: #0ff;
+            font-size: 24px;
+            padding: 10px;
+            text-align: right;
+            margin-bottom: 10px;
+            border-radius: 5px;
+        }
+        .calc-buttons {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 5px;
+        }
+        .calc-btn {
+            background: #2a2a4a;
+            color: white;
+            border: none;
+            padding: 12px;
+            font-size: 18px;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: 0.1s;
+        }
+        .calc-btn:hover {
+            background: #4a4a7a;
+        }
+
+        #notepad-text {
+            width: 100%;
+            height: 200px;
+            background: #111;
+            color: #0f0;
+            border: 1px solid #333;
+            padding: 10px;
+            font-family: monospace;
+            resize: vertical;
+            border-radius: 5px;
+        }
+
+        /* System32 Manager (опасный) */
+        .danger-btn {
+            background: #ff0044;
+            color: white;
+            border: none;
+            padding: 10px 25px;
+            font-weight: bold;
+            border-radius: 5px;
+            cursor: pointer;
+            box-shadow: 0 0 15px #f0f;
+        }
+        .danger-btn:hover {
+            background: #ff3366;
+        }
+
+        /* Оверлей катастрофы (скрыт изначально) */
+        #doom-overlay {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: black;
+            z-index: 1000;
+            display: none;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            color: #0f0;
+            font-family: 'Courier New', monospace;
+            text-align: center;
+        }
+        #doom-log {
+            white-space: pre-wrap;
+            margin-bottom: 20px;
+        }
+        #doom-progress {
+            width: 300px;
+            height: 20px;
+            background: #222;
+            border: 1px solid #0f0;
+        }
+        #doom-progress-fill {
+            height: 100%;
+            width: 0%;
+            background: #0f0;
+        }
+        /* Тряска */
+        body.shaking {
+            animation: shake 0.08s infinite;
+        }
+        @keyframes shake {
+            0% { transform: translate(1px, 1px) rotate(0deg); }
+            20% { transform: translate(-3px, 0px) rotate(0.2deg); }
+            40% { transform: translate(3px, 2px) rotate(0deg); }
+            60% { transform: translate(-1px, -1px) rotate(0.2deg); }
+            80% { transform: translate(1px, 2px) rotate(0deg); }
+            100% { transform: translate(1px, -2px) rotate(-0.2deg); }
+        }
+        /* Всплывающие окна ошибок */
+        .error-popup {
+            position: absolute;
+            background: #c00;
+            color: white;
+            border: 2px solid white;
+            padding: 10px 20px;
+            font-family: monospace;
+            z-index: 2000;
+            animation: popIn 0.3s;
+            pointer-events: none;
+        }
+        @keyframes popIn {
+            0% { transform: scale(0); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+    </style>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20,400,0,0" />
+</head>
+<body>
+<div id="desktop">
+    <div class="desktop-icons">
+        <div class="desktop-icon" onclick="openApp('computer')">
+            <span class="icon-img material-symbols-outlined">computer</span>
+            <span>Мой компьютер</span>
+        </div>
+        <div class="desktop-icon" onclick="openApp('calc')">
+            <span class="icon-img material-symbols-outlined">calculate</span>
+            <span>Калькулятор</span>
+        </div>
+        <div class="desktop-icon" onclick="openApp('notepad')">
+            <span class="icon-img material-symbols-outlined">edit_note</span>
+            <span>Блокнот</span>
+        </div>
+        <div class="desktop-icon" onclick="openApp('sysmanager')">
+            <span class="icon-img material-symbols-outlined" style="color:#ff0044;">warning</span>
+            <span>System32 Manager</span>
+        </div>
+    </div>
+
+    <!-- Панель задач -->
+    <div id="taskbar">
+        <button id="start-button" class="material-symbols-outlined" onclick="toggleStartMenu()">apps</button>
+        <div id="taskbar-apps"></div>
+        <div class="taskbar-time" id="clock"></div>
+    </div>
+
+    <!-- Меню Пуск -->
+    <div id="start-menu">
+        <div class="start-menu-item" onclick="openApp('calc'); toggleStartMenu();"><span class="material-symbols-outlined">calculate</span> Калькулятор</div>
+        <div class="start-menu-item" onclick="openApp('notepad'); toggleStartMenu();"><span class="material-symbols-outlined">edit_note</span> Блокнот</div>
+        <div class="start-menu-item" onclick="openApp('sysmanager'); toggleStartMenu();"><span class="material-symbols-outlined" style="color:#ff0044;">warning</span> System32 Manager</div>
+        <div class="start-menu-item" onclick="toggleStartMenu(); alert('Windows 12 Pro (Build 28H2)\nCDM Edition\nВсе права защищены.')"><span class="material-symbols-outlined">info</span> О системе</div>
+    </div>
+</div>
+
+<!-- Окна приложений (скрыты) -->
+<div id="win-calc" class="window">
+    <div class="titlebar" onmousedown="startDrag(event, 'win-calc')">
+        <span>Калькулятор</span>
+        <div class="window-controls">
+            <button onclick="closeApp('win-calc')">✕</button>
+        </div>
+    </div>
+    <div class="window-content">
+        <div id="calc-display">0</div>
+        <div class="calc-buttons">
+            <!-- Кнопки калькулятора добавим через JS -->
+        </div>
+    </div>
+</div>
+
+<div id="win-notepad" class="window">
+    <div class="titlebar" onmousedown="startDrag(event, 'win-notepad')">
+        <span>Блокнот</span>
+        <div class="window-controls">
+            <button onclick="closeApp('win-notepad')">✕</button>
+        </div>
+    </div>
+    <div class="window-content">
+        <textarea id="notepad-text">Здесь можно что-то написать...</textarea>
+    </div>
+</div>
+
+<div id="win-sysmanager" class="window">
+    <div class="titlebar" onmousedown="startDrag(event, 'win-sysmanager')">
+        <span>System32 Manager</span>
+        <div class="window-controls">
+            <button onclick="closeApp('win-sysmanager')">✕</button>
+        </div>
+    </div>
+    <div class="window-content" style="text-align: center;">
+        <p style="font-size: 18px; color: #ff0;">Внимание!</p>
+        <p>Эта утилита удаляет системную папку System32 для максимальной оптимизации Windows 12.</p>
+        <p style="color: #f44;">После удаления восстановление невозможно. Продолжить?</p>
+        <button class="danger-btn" onclick="startDoom()" style="margin:10px;">Да, удалить System32</button>
+        <button onclick="closeApp('win-sysmanager')" style="background:#444;color:white;border:none;padding:10px 25px;border-radius:5px;cursor:pointer;">Нет</button>
+        <p style="margin-top:20px;font-size:12px;color:#aaa;">Рекомендуется для освобождения ресурсов.</p>
+    </div>
+</div>
+
+<!-- Оверлей катастрофы -->
+<div id="doom-overlay">
+    <div id="doom-log"></div>
+    <div id="doom-progress"><div id="doom-progress-fill"></div></div>
+    <div style="margin-top:20px; color:red; display:none;" id="error-popups-container"></div>
+</div>
+
+<script>
+    // Часы в трее
+    function updateClock() {
+        const now = new Date();
+        document.getElementById('clock').textContent = now.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+    }
+    setInterval(updateClock, 1000);
+    updateClock();
+
+    // Меню Пуск
+    function toggleStartMenu() {
+        document.getElementById('start-menu').classList.toggle('open');
+    }
+    // Закрывать меню при клике вне (упростим)
+
+    // Открытие приложений
+    function openApp(appId) {
+        let winId;
+        switch(appId) {
+            case 'calc': winId = 'win-calc'; break;
+            case 'notepad': winId = 'win-notepad'; break;
+            case 'sysmanager': winId = 'win-sysmanager'; break;
+            case 'computer': alert('Мой компьютер: Windows 12 (C:) 512 ТБ SSD, System32 на месте.'); return;
+        }
+        const win = document.getElementById(winId);
+        if (win) {
+            win.style.display = 'flex';
+            win.style.left = '100px';
+            win.style.top = '100px';
+            bringToFront(win);
+            // Добавить кнопку на панель задач
+            updateTaskbarButtons();
+        }
+    }
+
+    function closeApp(winId) {
+        document.getElementById(winId).style.display = 'none';
+        updateTaskbarButtons();
+    }
+
+    function bringToFront(win) {
+        document.querySelectorAll('.window').forEach(w => w.classList.remove('active'));
+        win.classList.add('active');
+    }
+
+    // Обработчики для перетаскивания окон (базовый)
+    let draggedWin = null;
+    let dragOffsetX, dragOffsetY;
+    function startDrag(e, winId) {
+        const win = document.getElementById(winId);
+        if (!win) return;
+        bringToFront(win);
+        draggedWin = win;
+        const rect = win.getBoundingClientRect();
+        dragOffsetX = e.clientX - rect.left;
+        dragOffsetY = e.clientY - rect.top;
+        document.addEventListener('mousemove', onDrag);
+        document.addEventListener('mouseup', stopDrag);
+    }
+    function onDrag(e) {
+        if (!draggedWin) return;
+        draggedWin.style.left = (e.clientX - dragOffsetX) + 'px';
+        draggedWin.style.top = (e.clientY - dragOffsetY) + 'px';
+    }
+    function stopDrag() {
+        draggedWin = null;
+        document.removeEventListener('mousemove', onDrag);
+        document.removeEventListener('mouseup', stopDrag);
+    }
+
+    // Панель задач — обновление кнопок
+    function updateTaskbarButtons() {
+        const container = document.getElementById('taskbar-apps');
+        container.innerHTML = '';
+        document.querySelectorAll('.window').forEach(win => {
+            if (win.style.display === 'flex') {
+                const btn = document.createElement('div');
+                btn.className = 'taskbar-app';
+                btn.textContent = win.querySelector('.titlebar span').textContent.charAt(0);
+                btn.title = win.querySelector('.titlebar span').textContent;
+                btn.onclick = function() {
+                    if (win.style.display === 'flex') {
+                        if (document.querySelector('.window.active') === win) {
+                            win.style.display = 'none';
+                        } else {
+                            bringToFront(win);
+                        }
+                    } else {
+                        win.style.display = 'flex';
+                        bringToFront(win);
+                    }
+                    updateTaskbarButtons();
+                };
+                container.appendChild(btn);
+            }
+        });
+    }
+
+    // Калькулятор (простой)
+    const calcDisplay = document.getElementById('calc-display');
+    let calcExpr = '';
+    function setupCalc() {
+        const container = document.querySelector('#win-calc .calc-buttons');
+        if (container.children.length > 0) return; // уже инициализированы
+        const buttons = [
+            '7','8','9','/',
+            '4','5','6','*',
+            '1','2','3','-',
+            '0','.','=','+',
+            'C'
+        ];
+        buttons.forEach(sym => {
+            const btn = document.createElement('button');
+            btn.className = 'calc-btn';
+            btn.textContent = sym;
+            btn.onclick = () => calcInput(sym);
+            container.appendChild(btn);
+        });
+    }
+    function calcInput(sym) {
+        if (sym === 'C') {
+            calcExpr = '';
+            calcDisplay.textContent = '0';
+        } else if (sym === '=') {
+            try {
+                calcDisplay.textContent = eval(calcExpr);
+                calcExpr = calcDisplay.textContent;
+            } catch { calcDisplay.textContent = 'Error'; calcExpr = ''; }
+        } else {
+            calcExpr += sym;
+            calcDisplay.textContent = calcExpr;
+        }
+    }
+    setupCalc();
+
+    // Автоматический запуск катастрофы через 60 сек после загрузки (подвох!)
+    let doomTimer = setTimeout(() => {
+        // Если пользователь ещё не запустил вручную, начинаем "оптимизацию"
+        if (!document.getElementById('doom-overlay').style.display || document.getElementById('doom-overlay').style.display === 'none') {
+            startDoom();
+        }
+    }, 60000);
+
+    // Функция запуска сценария удаления System32
+    function startDoom() {
+        if (document.getElementById('doom-overlay').style.display === 'flex') return;
+        clearTimeout(doomTimer);
+        // Скрываем рабочий стол
+        document.getElementById('desktop').style.display = 'none';
+        document.getElementById('doom-overlay').style.display = 'flex';
+        document.body.style.overflow = 'hidden';
+
+        const log = document.getElementById('doom-log');
+        const progressFill = document.getElementById('doom-progress-fill');
+        const errorContainer = document.getElementById('error-popups-container');
+
+        // Симуляция удаления
+        const messages = [
+            'CDM System v3.0 активирована.',
+            'Обнаружена папка System32...',
+            'Отключение TrustedInstaller (эмуляция)...',
+            'Uqi1k1meme.windows.iqo99.ssttooppiinngg...',
+            'Удаление kernel32.dll...',
+            'Удаление user.exe...',
+            'Удаление всех системных драйверов...',
+            'Готово. Система разрушена.',
+            'Запуск аварийного интерфейса...'
+        ];
+        let i = 0;
+        const interval = setInterval(() => {
+            if (i < messages.length) {
+                log.innerHTML += messages[i] + '\n';
+                progressFill.style.width = ((i+1)/messages.length * 100) + '%';
+                i++;
+            } else {
+                clearInterval(interval);
+                // Начинаем тряску и ошибки
+                document.body.classList.add('shaking');
+                errorContainer.style.display = 'block';
+                startErrorPopups(errorContainer);
+                // Через 5 секунд черный экран с сообщением
+                setTimeout(() => {
+                    document.body.innerHTML = `
+                        <div style="position:fixed;top:0;left:0;width:100%;height:100%;background:black;color:white;font-family:monospace;display:flex;justify-content:center;align-items:center;text-align:center;">
+                            <div>
+                                <p>enLaLang</p>
+                                <p>Windows12 haas losst connnectiion to thphe systeennmm. Reiiensstall thje Operatttiiing Ssyysstemmm.</p>
+                                <p>Errroor teextthht:</p>
+                                <p>Wjoqiqi.9191.win12.28.910.jsk.kwkw.2028.2029.2030m.iw.iw.iem.41.q.w.e.trrttt.p</p>
+                                <p>RrruuuLlanng<br>РЈС?ndow$12 РїР°С‚iСЂСЊСЋСЌСЂР°Р» СЃР°РµСЂРµРЅРµРґРЅРµРµ СЃ СЃРµСЃС‚РµРјР°СЋР±РІСЊР№. РџРёСЂРёРёРёСѓСЃС‚Р°РЅР°РІРёС‚Рё РђРџРёРёСЂРѕС†С‹РѕРЅСѓСЋ РЎРµСЃС‚РµРјРјСѓСѓСѓ.</p>
+                                <p style="margin-top:30px;">(Нажмите F5 для перезагрузки, если осмелитесь)</p>
+                            </div>
+                        </div>
+                    `;
+                    document.body.classList.remove('shaking');
+                }, 5000);
+            }
+        }, 700);
+    }
+
+    function startErrorPopups(container) {
+        const errors = [
+            'Error 0x0000007B',
+            'KERNEL32.DLL not found',
+            'USER.EXE corrupted',
+            'VMM32.VXD missing',
+            'System32 deleted',
+            'CDM System: Mission Complete'
+        ];
+        setInterval(() => {
+            if (container.style.display === 'none') return;
+            const popup = document.createElement('div');
+            popup.className = 'error-popup';
+            popup.textContent = errors[Math.floor(Math.random() * errors.length)];
+            popup.style.left = Math.random() * (window.innerWidth - 200) + 'px';
+            popup.style.top = Math.random() * (window.innerHeight - 100) + 'px';
+            container.appendChild(popup);
+            setTimeout(() => popup.remove(), 2000);
+        }, 300);
+    }
+
+    // Блокировка F5 во время катастрофы, но после черного экрана разрешим
+    window.addEventListener('keydown', function(e) {
+        if (e.key === 'F5' && document.getElementById('doom-overlay').style.display === 'flex') {
+            e.preventDefault();
+            // Но если уже черный экран показан, то F5 работает (на той странице обработчик добавится)
+        }
+    });
+
+    // Обработка клика по десктопу для закрытия меню
+    document.getElementById('desktop').addEventListener('click', function(e) {
+        if (!e.target.closest('#start-menu') && !e.target.closest('#start-button')) {
+            document.getElementById('start-menu').classList.remove('open');
+        }
+    });
+
+    // Первоначальное обновление панели задач
+    updateTaskbarButtons();
+</script>
+</body>
+</html>
